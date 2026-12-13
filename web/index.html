@@ -372,11 +372,12 @@
         <div class="field-grid room-audio-fields">
           <label class="room-audio-source">IP Webcam 收音地址<input id="room-audio-source" type="url" maxlength="500" autocomplete="off" placeholder="http://手机IP:端口/audio.wav"></label>
           <label>收音名称（可选）<input id="room-audio-name" type="text" maxlength="60" placeholder="例如卧室"></label>
-          <label>播放音量 (%)<input id="room-audio-volume" type="number" min="0" max="100" step="1" value="70" required></label>
+          <label>听音增益 (%)<input id="room-audio-volume" type="number" min="0" max="200" step="1" value="70" required></label>
         </div>
         <label class="check-label"><input id="room-audio-voice-enhancement" type="checkbox" checked>人声增强</label>
         <small class="muted">压低持续底噪，提升较轻的声音并限制峰值。想保留轻微环境声时可关闭。</small>
         <label id="room-audio-gain-option" class="check-label" hidden><input id="room-audio-auto-gain" type="checkbox">仅自动增益</label>
+        <label id="room-audio-light-option" class="check-label" hidden><input id="room-audio-sound-lighting" type="checkbox">声音灯效</label>
         <details id="room-audio-login">
           <summary>IP Webcam 用户名和密码（可选）</summary>
           <label>用户名<input id="room-audio-username" type="text" maxlength="128" autocomplete="off"></label>
@@ -387,7 +388,7 @@
           <button id="room-audio-save" type="submit" class="secondary" disabled>保存并生效</button>
           <button id="room-audio-verify" type="button" class="secondary" disabled>验证连接</button>
         </div>
-        <small class="muted">开始听音会直接使用当前填写的设置。</small>
+        <small class="muted">开始听音时使用当前设置。听音中可直接修改名称和增益。</small>
         <p id="room-audio-check" role="status" class="muted" hidden></p>
       </form>
     </dialog>

@@ -273,6 +273,7 @@ function roomAudioDraft() {
   return {name: $('room-audio-name').value.trim(), source: $('room-audio-source').value.trim(),
     volume: $('room-audio-volume').valueAsNumber, auto_gain: $('room-audio-auto-gain').checked,
     voice_enhancement: $('room-audio-voice-enhancement').checked,
+    sound_lighting: $('room-audio-sound-lighting').checked,
     username: $('room-audio-username').value.trim(),
     password: $('room-audio-password').value};
 }
@@ -286,10 +287,16 @@ function renderRoomAudio() {
     $('room-audio-volume').value = config.volume;
     $('room-audio-auto-gain').checked = Boolean(config.auto_gain);
     $('room-audio-voice-enhancement').checked = config.voice_enhancement !== false;
+    $('room-audio-sound-lighting').checked = Boolean(config.sound_lighting);
     $('room-audio-username').value = config.username || '';
     $('room-audio-password').value = '';
   }
-  for (const field of ['name','source','volume','voice-enhancement','auto-gain','username','password']) $('room-audio-'+field).disabled = status.running || roomAudioPending;
+  const stopping = status.stage === 'stopping';
+  for (const field of ['name','volume']) $('room-audio-'+field).disabled = stopping || roomAudioPending;
+  for (const field of ['source','voice-enhancement','auto-gain','sound-lighting','username','password']) {
+    $('room-audio-'+field).disabled = status.running || roomAudioPending;
+  }
+  $('room-audio-light-option').hidden = !roomAudio.sound_lighting_available;
   const draft = roomAudioDraft();
   $('room-audio-gain-option').hidden = draft.voice_enhancement;
   const savedPassword = roomAudio.password_configured && draft.source === config.source && draft.username === config.username;
@@ -297,7 +304,7 @@ function renderRoomAudio() {
   $('room-audio-auth-note').textContent = savedPassword
     ? '留空沿用已保存的密码。清空用户名并保存可取消登录。'
     : '按 IP Webcam 中设置的用户名和密码填写。更换地址或用户名后，请重新输入密码。';
-  $('room-audio-save').disabled = roomAudioPending || status.running || !roomAudioDirty;
+  $('room-audio-save').disabled = roomAudioPending || stopping || !roomAudioDirty;
   $('room-audio-verify').disabled = roomAudioPending || status.running || !roomAudioDraft().source;
   const listening = status.running || roomAudio.listening;
   $('room-audio-play').disabled = roomAudioPending || status.stage === 'stopping' ||
@@ -346,17 +353,33 @@ $('room-audio-form').addEventListener('input', () => {
   $('room-audio-check').hidden = true;
   renderRoomAudio();
 });
-$('room-audio-form').addEventListener('submit', event => {
-  event.preventDefault();
-  handle(() => roomAudioAction(async () => {
+function saveRoomAudioDraft() {
+  return roomAudioAction(async () => {
     const submitted = roomAudioDraft();
+    if (roomAudio.status.running) {
+      await api('/api/room-audio', 'PATCH', {name:submitted.name, volume:submitted.volume});
+      roomAudioDirty = false;
+      await loadRoomAudio();
+      return;
+    }
     if (submitted.source) await api('/api/room-audio/start', 'POST', {config:submitted});
     else await api('/api/room-audio', 'PUT', submitted);
     roomAudioDirty = false;
     await loadRoomAudio();
     toast(submitted.source ? '配置已保存，正在连接音源' : '远程听音设置已保存');
-  }));
+  });
+}
+$('room-audio-form').addEventListener('submit', event => {
+  event.preventDefault();
+  handle(saveRoomAudioDraft);
 });
+for (const field of ['name','volume']) {
+  $('room-audio-'+field).addEventListener('change', () => {
+    if (roomAudio?.status.running && roomAudioDirty && $('room-audio-form').reportValidity()) {
+      handle(saveRoomAudioDraft);
+    }
+  });
+}
 $('room-audio-verify').addEventListener('click', () => handle(() => roomAudioAction(async () => {
   if (!$('room-audio-form').reportValidity()) return;
   const check = $('room-audio-check');
